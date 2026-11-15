@@ -5,6 +5,10 @@ Thresholds marked *(est.)* are estimates where no source gave numbers. Your sess
 
 Heights are **face height in feet**; tide is **feet above MLLW** (the number NOAA and the dashboard show).
 
+**Rain (changed 2026-11-14):** rain in the last 72 h no longer lowers a rating. It shows as a 💧 runoff warning instead, because it's a health risk, not a sign of bad surf (Burnout was rated Don't Go on a 7/10 day after 0.27" of rain). Locals still wait ~72 h after rain at the runoff-prone spots noted below.
+
+**Period (changed 2026-11-14):** the period factor now uses CDIP's nearshore peak period at each spot, falling back to Open-Meteo. Open-Meteo had split an 18–20 s groundswell into a 7.6 s swell that day.
+
 ---
 
 ## 54th St, Newport (Surfline: "Newport Upper Jetties")
@@ -37,7 +41,7 @@ Faces ~S (165–195°). Right-hand cobblestone point. Offshore = N/NE; NW is sid
 | **Perfect** | 185–225° | ≥15 s | 4–8 ft | 1.5–4 ft, falling | Glassy or N–NE ≤8 kt | 3rd → 2nd → 1st connect |
 | **Good** | 175–240° | 13–18 s | 3–5 ft | 1–4.5 ft | N–NE ≤12 kt, or NW ≤6 kt | 1st good; 2nd/3rd fun, not linking |
 | **Mid / Fun** | 160–175° or 240–270° | 10–13 s | 1.5–3 or 8–10 ft | 0–1 or 4.5–5.5 ft | W–SW onshore 6–10 kt | 1st only (longboard) |
-| **Don't Go / Poor** | <155° or >285° | <10 s windswell | <1.5 or >10 ft | <0 or >5.5 ft | Onshore ≥12 kt; within 72 h of rain | — |
+| **Don't Go / Poor** | <155° or >285° | <10 s windswell | <1.5 or >10 ft | <0 or >5.5 ft | Onshore ≥12 kt | — |
 
 - **1st Pt:** soft, consistent wall; works all tides, gets hollower as tide drops; starts ~1.5–2 ft. Since the lagoon restoration, sand settles mid-point and adds a closeout section.
 - **2nd Pt:** short, hollow; mid tide; unmakeable on low tide; needs ~3 ft+.
@@ -85,7 +89,7 @@ Faces ~200°. Inside section of Rincon: long cobblestone right, best on W swell 
 | **Perfect** | 260–280° | 12–15 s | 4–8 ft | 0–2.5, falling | Glassy or offshore ≤12 kt |
 | **Good** | 250–290° | 11–17 s | 3–10 ft | -0.5–3.5 | Offshore ≤20 kt or onshore ≤8 kt |
 | **Mid / Fun** | 240–305° | 9–20 s | 2–12 ft | -1.5–5 | Offshore ≤30 kt or onshore ≤14 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 14 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 14 kt |
 
 - Basically flat in summer
 - High tide + big swell runs the wave into the 101 boulders
@@ -103,7 +107,7 @@ Faces ~220°. Outer takeoff at the top of Rincon. Needs a solid W swell to break
 | **Perfect** | 258–280° | 12–16 s | 6–10 ft | 0.5–3.5, falling | Glassy or offshore ≤12 kt |
 | **Good** | 248–290° | 11–18 s | 4–12 ft | -0.5–4.5 | Offshore ≤20 kt or onshore ≤6 kt |
 | **Mid / Fun** | 240–305° | 9–20 s | 3–15 ft | -1.5–6 | Offshore ≤28 kt or onshore ≤12 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt |
 
 - More wind-exposed than the Cove
 - Waves shrink fast toward the inside
@@ -120,7 +124,7 @@ Faces ~205°. Cobble and sand right point at the Ventura River mouth, with the f
 | **Perfect** | 260–285° | 12–16 s | 4–8 ft | 1–3.5, rising | Glassy or offshore ≤12 kt |
 | **Good** | 250–295° | 10–18 s | 3–10 ft | 0–4.5 | Offshore ≤20 kt or onshore ≤6 kt |
 | **Mid / Fun** | 150–305° | 8–20 s | 2–14 ft | -1–5.5 | Offshore ≤30 kt or onshore ≤12 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt |
 
 - Ventura River runoff after rain
 - Strong currents when big
@@ -137,7 +141,7 @@ Faces ~205°. The softer inside cove of the Ventura point toward the pier. Longb
 | **Perfect** | 258–285° | 11–15 s | 3–5 ft | 1–3.5, rising | Glassy or offshore ≤12 kt |
 | **Good** | 250–295° | 9–17 s | 2–7 ft | 0–4.5 | Offshore ≤18 kt or onshore ≤6 kt |
 | **Mid / Fun** | 150–305° | 7–20 s | 1.5–9 ft | -1–6 | Offshore ≤28 kt or onshore ≤12 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt |
 
 - Busiest lineup in the county
 - Mushier at higher tide
@@ -154,7 +158,7 @@ Faces ~240°. Sand beach break with a jetty-groomed peak at South Jetty / Surfer
 | **Perfect** | 160–195° or 260–280° | 12–17 s | 3–5 ft | 1.5–4, rising | Glassy or offshore ≤10 kt |
 | **Good** | 150–280° | 9–18 s | 2–6 ft | 0.5–5 | Offshore ≤15 kt or onshore ≤5 kt |
 | **Mid / Fun** | 135–295° | 6–20 s | 1.5–8 ft | -0.5–6 | Offshore ≤25 kt or onshore ≤10 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt |
 
 - Best summer option in this region
 - Rocks at the jetty
@@ -171,7 +175,7 @@ Faces ~190°. Reef/point right with a beach break inside, by Neptune's Net. Best
 | **Perfect** | 270–295° | 13–18 s | 4–6 ft | 1.5–3.5 | Glassy or offshore ≤10 kt |
 | **Good** | 200–295° | 11–20 s | 3–7 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤6 kt |
 | **Mid / Fun** | 175–305° | 9–22 s | 2–9 ft | -0.5–5.5 | Offshore ≤25 kt or onshore ≤12 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt |
 
 - Low tide wedges the point; high tide favors the beach break
 - Localism
@@ -188,7 +192,7 @@ Faces ~195°. Mellow right over cobble and reef at Sequit Point, best on SW grou
 | **Perfect** | 205–240° | 14–18 s | 4–6 ft | 2.5–4, rising | Glassy or offshore ≤10 kt |
 | **Good** | 185–250° | 12–20 s | 3–6 ft | 1.5–4.5 | Offshore ≤15 kt or onshore ≤5 kt |
 | **Mid / Fun** | 170–295° | 10–22 s | 2–8 ft | 0.5–5.5 | Offshore ≤22 kt or onshore ≤10 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt |
 
 - Tight takeoff next to a big rock
 - Longboard friendly
@@ -205,7 +209,7 @@ Faces ~210°. Open beach break and the most W/NW-exposed spot in north LA County
 | **Perfect** | 215–240° or 275–300° | 12–16 s | 3–5 ft | 2–4, rising | Glassy or offshore ≤10 kt |
 | **Good** | 195–300° | 10–18 s | 3–6 ft | 1–5 | Offshore ≤15 kt or onshore ≤5 kt |
 | **Mid / Fun** | 170–310° | 7–20 s | 2–8 ft | -0.5–6 | Offshore ≤25 kt or onshore ≤10 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt |
 
 - Heavy shorepound, strong rips
 - Submarine canyon offshore
@@ -221,7 +225,7 @@ Faces ~190°. Long right point over boulders and sand, best on SW groundswell at
 | **Perfect** | 200–240° | 14–18 s | 4–7 ft | 1.5–3.5, rising | Glassy or offshore ≤10 kt |
 | **Good** | 185–255° | 12–20 s | 3–8 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤6 kt |
 | **Mid / Fun** | 170–285° | 11–22 s | 2–12 ft | -0.5–5.5 | Offshore ≤22 kt or onshore ≤12 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 12 kt |
 
 - Very crowded; locals hard on newcomers
 - Lagoon/canyon runoff after rain
@@ -238,7 +242,7 @@ Faces ~280°. North end of Torrance Beach below Miramar Park, tucked close to Pa
 | **Perfect** | 255–280° | 13–17 s | 4–6 ft | 2.5–4.5, rising | Glassy or offshore ≤10 kt |
 | **Good** | 240–290° | 11–18 s | 3–7 ft | 1.5–5.5 | Offshore ≤15 kt or onshore ≤4 kt |
 | **Mid / Fun** | 215–300° | 9–20 s | 2–8 ft | 0.5–6.5 | Offshore ≤25 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - PV blocks swell from south of ~205°
 - Strong rips; backwash at low tide
@@ -255,7 +259,7 @@ Faces ~268°. South Redondo beach-break peaks at the foot of the Knob Hill stair
 | **Perfect** | 250–280° | 12–17 s | 3–6 ft | 1.5–3.5 | Glassy or offshore ≤10 kt |
 | **Good** | 225–290° | 10–18 s | 2.5–7 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤4 kt |
 | **Mid / Fun** | 205–300° | 8–20 s | 2–8 ft | -0.5–5.5 | Offshore ≤25 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - Redondo Canyon head is just north (focusing here unverified)
 - Sandbars shift seasonally
@@ -272,7 +276,7 @@ Faces ~214°. Pier Bowl right into the pier plus a longer left up the beach; bes
 | **Perfect** | 185–215° | 14–18 s | 4–6 ft | 1.5–3.5, rising | Glassy or offshore ≤10 kt |
 | **Good** | 175–240° | 11–20 s | 3–7 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤4 kt |
 | **Mid / Fun** | 160–285° | 8–22 s | 2–9 ft | -0.5–5.5 | Offshore ≤20 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - Pilings and current
 - North vs. south side preference is only moderately sourced
@@ -288,7 +292,7 @@ Faces ~214°. Peaky rights and lefts along the pilings; favored in winter on W�
 | **Perfect** | 250–280° | 13–17 s | 4–6 ft | 1.5–3.5, rising | Glassy or offshore ≤10 kt |
 | **Good** | 215–285° | 10–19 s | 3–7 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤4 kt |
 | **Mid / Fun** | 165–288° | 8–22 s | 2–9 ft | -0.5–5 | Offshore ≤20 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - Often blackballed midday in summer
 - Strong current on big swell
@@ -304,7 +308,7 @@ Faces ~215°. Sand peaks between rock groins (about 30th–40th St), lefts and r
 | **Perfect** | 180–210° | 13–18 s | 4–7 ft | 2–4, rising | Glassy or offshore ≤10 kt |
 | **Good** | 170–225° | 11–20 s | 3–8 ft | 1–5 | Offshore ≤15 kt or onshore ≤4 kt |
 | **Mid / Fun** | 160–280° | 8–22 s | 2–10 ft | -0.5–5.5 | Offshore ≤20 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - Rocks and rips along the groins
 - Friendlier lineup than the Upper Jetties
@@ -320,7 +324,7 @@ Faces ~185°. Jetty backwash wedges S–SSW groundswell into a heavy shorebreak 
 | **Perfect** | 180–205° | 15–20 s | 8–18 ft | 2.5–4, rising | Glassy or offshore ≤8 kt |
 | **Good** | 172–212° | 14–21 s | 6–20 ft | 1.5–5 | Offshore ≤12 kt or onshore ≤4 kt |
 | **Mid / Fun** | 165–220° | 12–22 s | 4–25 ft | 0.5–6 | Offshore ≤18 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - Blackball 10am–5pm May 1–Oct 31 (bodysurf/bodyboard only)
 - Extreme shorebreak
@@ -337,7 +341,7 @@ Faces ~205°. Fickle sand-bottom wedge at 18th St by Newport Pier, focused by th
 | **Perfect** | 160–180° | 10–14 s | 5–8 ft | 0.5–2.5 | Glassy or offshore ≤10 kt |
 | **Good** | 155–190° | 9–16 s | 4–10 ft | 0–3.5 | Offshore ≤15 kt or onshore ≤4 kt |
 | **Mid / Fun** | 150–205° | 8–18 s | 3–12 ft | -1–4.5 | Offshore ≤20 kt or onshore ≤5.2 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
 - Ultra crowded when it's on
 - Rips; pollution after rain
@@ -354,7 +358,7 @@ Faces ~225°. Rocky right-hand reef/point with several peaks, best on W–WNW gr
 | **Perfect** | 265–290° or 265–290° + 180–215° combo | 13–18 s | 4–8 ft | 0.5–3, rising | Glassy or offshore ≤12 kt |
 | **Good** | 200–295° | 11–20 s | 3–10 ft | 0–4 | Offshore ≤18 kt or onshore ≤5 kt |
 | **Mid / Fun** | 170–305° | 8–22 s | 2–12 ft | -1–5 | Offshore ≤25 kt or onshore ≤10 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt |
 
 - 15–30 min walk from the Cristianitos lot
 - Crowded; several peaks spread it out
@@ -372,7 +376,7 @@ Faces ~220°. World-class cobblestone A-frame: long right, short fast left. Best
 | **Perfect** | 180–215° or 180–215° + 265–295° combo | 14–20 s | 4–8 ft | 1.5–4, rising | Glassy or offshore ≤12 kt |
 | **Good** | 170–230° | 12–22 s | 3–10 ft | 0.5–5 | Offshore ≤18 kt or onshore ≤5 kt |
 | **Mid / Fun** | 160–295° | 9–22 s | 2–12 ft | -0.5–6 | Offshore ≤25 kt or onshore ≤10 kt |
-| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt; ≥0.25" rain in 72 h |
+| **Don't Go / Poor** | outside Mid | | | | onshore over 10 kt |
 
 - 15–30 min walk from the Cristianitos lot
 - Extremely crowded and localized

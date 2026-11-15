@@ -446,7 +446,7 @@ function render(spot, d){
     <div class="glance">
       <div class="g"><div class="k">Surf</div>
         <div class="v big">${fmtRange(a.surfLo,a.surfHi)}<small>${hU()}</small></div>
-        <div class="s">${top ? `${Math.round(top.T)}s ${compass(top.D)} ${top.kind === "Wind waves" ? "wind swell" : "swell"}` : ""}</div></div>
+        <div class="s">${top ? `${Math.round(a.domT || top.T)}s ${compass(top.D)} ${top.kind === "Wind waves" ? "wind swell" : "swell"}` : ""}</div></div>
       <div class="g ${a.windCls}"><div class="k">Wind</div>
         <div class="g-row">${miniDial(spot, cur.wind)}<div><div class="v">${fmtW(cur.wind.spd)}<small>${wU()}</small></div>
         <div class="s c">${a.windTag}</div></div></div></div>
@@ -480,7 +480,7 @@ function render(spot, d){
 
   /* ---- rain banner ---- */
   const banner = spot.rainSensitive && d.rain72 >= 0.1
-    ? `<div class="card banner">⚠️ <b>${d.rain72.toFixed(2)}" of rain in the last 72 h.</b> Runoff and bacteria risk here — locals wait about 3 days.</div>` : "";
+    ? `<div class="card banner">⚠️ <b>${d.rain72.toFixed(2)}" of rain in the last 72 h.</b> Runoff and bacteria risk here — locals wait about 3 days. (A health warning only: it doesn't change the surf rating.)</div>` : "";
 
   /* ---- day strip: best 2-hour daylight window per day ---- */
   const days = `<div class="days">${Object.entries(d.best).map(([day,bw]) => { const t = tierOf(bw.s), ha = bw.h.a; return `
@@ -502,7 +502,7 @@ function render(spot, d){
     rows += `<div class="hr ${ha.tier.cls} ${isBest?"best":""}">
       <div class="t">${hourLabel(h.k)}</div>
       <div class="r"><b>${ha.tier.name}${isBest ? `<span class="best-tag">BEST</span>` : ""}</b><span class="tags">${limTags(ha)}${h.crowd ? `<span class="tag crowd">👥 busy</span>` : ""}</span></div>
-      <div class="ht">${fmtRange(ha.surfLo,ha.surfHi)}<span>${t1 ? `${t1.T.toFixed(0)}s ${compass(t1.D)}` : ""}</span></div>
+      <div class="ht">${fmtRange(ha.surfLo,ha.surfHi)}<span>${t1 ? `${Math.round(ha.domT || t1.T)}s ${compass(t1.D)}` : ""}</span></div>
       <div class="wd ${ha.windCls}">${arrowIcon(h.wind.dir, 13)}${fmtW(h.wind.spd)}</div>
       <div class="td">${h.tide!=null ? `${fmtH(h.tide/M2FT)}${h.trend}` : "–"}</div>
     </div>`;
@@ -829,7 +829,7 @@ function overviewHTML(){
         </div>
         <div class="ov-bot"><span class="ov-rate">${t.name}</span>
           <span class="faint">· tide ${h.tide != null ? fmtH(h.tide/M2FT) + hU() + " " + (h.trend === "↑" ? "rising" : h.trend === "↓" ? "falling" : "") : "–"}</span></div>
-        <div class="ov-tags">${limTags(a)}${h.crowd ? `<span class="tag crowd">👥 ${h.crowd.text.toLowerCase()}</span>` : ""}</div>
+        <div class="ov-tags">${limTags(a)}${a.runoff ? `<span class="tag crowd">💧 runoff</span>` : ""}${h.crowd ? `<span class="tag crowd">👥 ${h.crowd.text.toLowerCase()}</span>` : ""}</div>
       </div>
       <span class="ov-chev" aria-hidden="true">›</span>
     </button>`;

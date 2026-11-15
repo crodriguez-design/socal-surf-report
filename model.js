@@ -491,7 +491,7 @@ const DAYS = 3;
    above raw size — a big swell can't buy a good rating on its own.
    ===================================================================== */
 const PTS     = [1.5, 5, 7.5, 10];                 // points per tier 0..3
-const WEIGHTS = { dir: 1.2, period: 1.0, height: 0.7, tide: 1.0, wind: 1.3, water: 0.5 };
+const WEIGHTS = { dir: 1.2, period: 1.0, height: 0.7, tide: 1.0, wind: 1.3 };
 const MIN_SHARE = 0.7;                              // how much the worst factor dominates
 const TIERS = [                                     // overall score → label
   { min: 0, name: "Don't Go",  cls: "t0" },
@@ -566,7 +566,7 @@ async function loadSpot(spot){
     "wind_wave_height","wind_wave_direction","wind_wave_period","sea_surface_temperature"].join(",");
   const tz = encodeURIComponent(TZ);
   const marineURL = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}&hourly=${marineVars}&timezone=${tz}&forecast_days=${DAYS+1}&cell_selection=sea`;
-  // past_days=3 gives the last 72 h of rain for the water-quality factor
+  // past_days=3 gives the last 72 h of rain for the runoff warning
   const wxURL = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m&daily=sunrise,sunset,precipitation_sum&precipitation_unit=inch&past_days=3&wind_speed_unit=kn&temperature_unit=fahrenheit&timezone=${tz}&forecast_days=${DAYS+1}`;
   // HRRR: NOAA's 3 km model — much better at morning offshores and the afternoon
   // sea breeze. Covers ~48 h; the wind above fills in after that.
@@ -750,7 +750,10 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
   if(mop){ hbFt = mopFaceFt(mop.hs, mop.tp) * (spot.mopCalib ?? 1); sizeSource = "CDIP nearshore"; }
   else   { hbFt = Math.sqrt(e2) * M2FT * (spot.calib ?? 1);        sizeSource = "offshore estimate"; }
   const surfLo = hbFt*0.8, surfHi = hbFt*1.1, surfMid = hbFt*0.95;
-  const domT = e2 ? tW/e2 : 0;                      // energy-weighted period at the break
+  // Period at the break: CDIP's nearshore peak period when available. 2026-11-14 (Burnout session):
+  // Open-Meteo split a 18–20 s W groundswell (San Pedro buoy) into a "7.6 s" primary, rating period
+  // weak on a pumping day; CDIP had it at 11–17 s. Open-Meteo's energy-weighted period is the fallback.
+  const domT = mop?.tp > 0 ? mop.tp : e2 ? tW/e2 : 0;
   const cleanRatio = e2 ? swellE/e2 : 0;            // groundswell share vs local wind waves
   const ranked = trains.slice().sort((a,b)=>b.hb-a.hb);
   const top = ranked[0], second = ranked[1];
@@ -818,11 +821,10 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
     }
     add("wind", "Wind", `${fmtW(k)} ${wU()} ${compass(wind.dir)}`, lv, need, windTag.toLowerCase());
   }
-  // ---- 6. Water quality (rain in the last 72 h) ----
-  if(spot.rainSensitive && rain72 != null){
-    const lv = rain72 >= 0.25 ? 0 : rain72 >= 0.1 ? 1 : 3;
-    add("water", "Water", rain72 >= 0.01 ? `${rain72.toFixed(2)}" rain / 72 h` : "No recent rain", lv, lv === 3 ? "" : "Wait ~72 h after rain", lv < 3 ? "runoff risk" : "");
-  }
+  // ---- Water quality: a WARNING only, not part of the score. 2026-11-14: 0.27" of rain forced
+  // Burnout to Don't Go on a session you rated 7/10. Runoff is a health risk, not a surf-quality one,
+  // so it's shown as a flag (tag + banner) and left out of the rating.
+  const runoff = spot.rainSensitive && rain72 != null && rain72 >= 0.1 ? { rain72, high: rain72 >= 0.25 } : null;
 
   // ---- combine ----
   const pts = F.map(f => PTS[f.level]);
@@ -844,7 +846,7 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
       && (sec.minPeriod == null || domT >= sec.minPeriod),
   }));
 
-  return { sizeSource, sizeCorr: mop?.corr ?? null, trains, surfLo, surfHi, surfMid, domT, combo, factors: F, score, tier: tierOf(score), limiters, swellOnly, sections, windCls, windTag };
+  return { runoff, sizeSource, sizeCorr: mop?.corr ?? null, trains, surfLo, surfHi, surfMid, domT, combo, factors: F, score, tier: tierOf(score), limiters, swellOnly, sections, windCls, windTag };
 }
 
 /* ============================ build the 72-h model ============================ */
@@ -945,7 +947,7 @@ const DIR8 = ["north","northeast","east","southeast","south","southwest","west",
 const dirWord = d => DIR8[Math.round(((d%360)+360)%360/45)%8];
 function summary(h){
   const a = h.a, top = a.trains.slice().sort((x,y)=>y.hb-x.hb)[0], parts = [];
-  if(top) parts.push(`${fmtRange(a.surfLo,a.surfHi)} ${hU()} ${dirWord(top.D)} ${top.kind === "Wind waves" ? "wind swell" : "swell"} at ${Math.round(top.T)} s${a.combo ? " with a cross-swell" : ""}`);
+  if(top) parts.push(`${fmtRange(a.surfLo,a.surfHi)} ${hU()} ${dirWord(top.D)} ${top.kind === "Wind waves" ? "wind swell" : "swell"} at ${Math.round(a.domT || top.T)} s${a.combo ? " with a cross-swell" : ""}`);
   const k = h.wind.spd;
   if(k != null) parts.push(k < 4 ? "glassy" : `${k < 8 ? "light" : k < 13 ? "moderate" : k < 20 ? "fresh" : "strong"} ${a.windTag.toLowerCase()} wind`);
   if(h.tide != null) parts.push(`${h.trend === "↑" ? "rising" : h.trend === "↓" ? "falling" : "slack"} ${fmtH(h.tide/M2FT)} ${hU()} tide`);

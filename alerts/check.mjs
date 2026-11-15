@@ -70,6 +70,7 @@ const items = found.map(f => {
       `- Wind: ${Math.round(f.peak.wind.spd)} kt from ${Math.round(f.peak.wind.dir)}° — ${a.windTag.toLowerCase()} (${f.peak.wind.model})`,
       `- Holding it back: ${a.limiters.length ? M.limText(a) : "nothing — everything lines up"}`,
       f.peak.crowd ? `- 👥 ${f.peak.crowd.text}` : null,
+      a.runoff ? `- 💧 Runoff warning: ${a.runoff.rain72.toFixed(2)}" of rain in the last 72 h (health risk; not part of the rating)` : null,
       f.fconf ? `- Forecast confidence: **${{ high: "solid", medium: "fair", low: "shaky" }[f.fconf.level]}** (the two nearshore forecasts differ by about ±${f.fconf.spread}%)` : null,
       ``,
       `[Open the app](${ALERT.appURL}#/spot/${f.spot.id})`,
