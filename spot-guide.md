@@ -5,7 +5,7 @@ Thresholds marked *(est.)* are estimates where no source gave numbers. Your sess
 
 Heights are **face height in feet**; tide is **feet above MLLW** (the number NOAA and the dashboard show).
 
-**Rain (changed 2026-11-14):** rain in the last 72 h no longer lowers a rating. It shows as a 💧 runoff warning instead, because it's a health risk, not a sign of bad surf (Burnout was rated Don't Go on a 7/10 day after 0.27" of rain). Locals still wait ~72 h after rain at the runoff-prone spots noted below.
+**Rain (changed 2026-11-14, refined 2026-11-16):** rain on its own doesn't lower a rating; wind is what matters. **Rain in the last 72 h plus bad wind (onshore, cross-on or blown out) = Don't Go.** Rain with clean wind is rated on the surf, with a 💧 runoff warning. Rain is counted per day, so it ages out 72 h after it falls.
 
 **Period (changed 2026-11-14):** the period factor now uses CDIP's nearshore peak period at each spot, falling back to Open-Meteo. Open-Meteo had split an 18–20 s groundswell into a 7.6 s swell that day.
 

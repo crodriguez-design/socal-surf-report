@@ -491,7 +491,7 @@ const DAYS = 3;
    above raw size — a big swell can't buy a good rating on its own.
    ===================================================================== */
 const PTS     = [1.5, 5, 7.5, 10];                 // points per tier 0..3
-const WEIGHTS = { dir: 1.2, period: 1.0, height: 0.7, tide: 1.0, wind: 1.3 };
+const WEIGHTS = { dir: 1.2, period: 1.0, height: 0.7, tide: 1.0, wind: 1.3, water: 0.5 };
 const MIN_SHARE = 0.7;                              // how much the worst factor dominates
 const TIERS = [                                     // overall score → label
   { min: 0, name: "Don't Go",  cls: "t0" },
@@ -825,6 +825,13 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
   // Burnout to Don't Go on a session you rated 7/10. Runoff is a health risk, not a surf-quality one,
   // so it's shown as a flag (tag + banner) and left out of the rating.
   const runoff = spot.rainSensitive && rain72 != null && rain72 >= 0.1 ? { rain72, high: rain72 >= 0.25 } : null;
+  // 2026-11-16, your rule: rain on its own doesn't matter — wind does. Rain AND bad wind
+  // (wind factor Mid or worse: onshore / cross-on / blown out) = Don't Go.
+  {
+    const wf = F.find(f => f.key === "wind");
+    if(runoff && wf && wf.level <= 1)
+      add("water", "Rain + wind", `${rain72.toFixed(2)}" rain / 72 h`, 0, "Clean wind, or wait ~72 h after rain", "rain with bad wind");
+  }
 
   // ---- combine ----
   const pts = F.map(f => PTS[f.level]);
@@ -856,7 +863,10 @@ function build(spot, raw){
   const tide = {}; (raw.tideH.predictions||[]).forEach(p=>tide[keyOf(p.t)] = +p.v);
   const sun = {}; raw.wx.daily.time.forEach((d,i)=>sun[d] = [keyOf(raw.wx.daily.sunrise[i]), keyOf(raw.wx.daily.sunset[i])]);
   const now = laNowKey(), today = now.slice(0,10);
-  const rain72 = raw.wx.daily.time.reduce((s,day,i) => day <= today ? s + (raw.wx.daily.precipitation_sum?.[i] || 0) : s, 0);
+  // rain in the 72 h up to each day (today + 2 days before; forecast rain counts for future days)
+  const rainBy = {};
+  raw.wx.daily.time.forEach((day, i) => { rainBy[day] = [0,1,2].reduce((s,b) => s + (raw.wx.daily.precipitation_sum?.[i-b] || 0), 0); });
+  const rain72 = rainBy[today] ?? 0;
   const hr = raw.hrrr?.hourly, hIdx = {}; hr?.time.forEach((t,i)=>hIdx[keyOf(t)]=i);
   const corr = mopCorrection(raw.mop, raw.mopNow);
   const corrAlt = mopCorrection(raw.mopAlt, raw.mopNow);
@@ -876,7 +886,7 @@ function build(spot, raw){
     const daylight = sr ? (k >= sr[0] && k <= sr[1]) : true;
     hours.push({ k, i, wind, tide: td, trend, air: w.temperature_2m?.[j], sst: m.sea_surface_temperature?.[i],
       daylight, raw: m, crowd: crowdAt(spot, k, daylight),
-      a: analyseHour(spot, m, i, wind, td, trend, rain72, mopCorrectedAt(raw.mop, corr, keyEpoch(k, raw.marine.utc_offset_seconds))) });
+      a: analyseHour(spot, m, i, wind, td, trend, rainBy[k.slice(0,10)] ?? rain72, mopCorrectedAt(raw.mop, corr, keyEpoch(k, raw.marine.utc_offset_seconds))) });
   });
   // best 2-hour daylight window per day
   const best = {};
