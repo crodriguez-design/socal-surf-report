@@ -257,10 +257,11 @@ Faces ~268°. South Redondo beach-break peaks at the foot of the Knob Hill stair
 | Tier | Swell direction | Period | Face height | Tide (ft MLLW) | Wind |
 |---|---|---|---|---|---|
 | **Perfect** | 250–280° | 12–17 s | 3–6 ft | 1.5–3.5 | Glassy or offshore ≤10 kt |
-| **Good** | 225–290° | 10–18 s | 2.5–7 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤4 kt |
-| **Mid / Fun** | 205–300° | 8–20 s | 2–8 ft | -0.5–5.5 | Offshore ≤25 kt or onshore ≤5.2 kt |
+| **Good** | 225–290° | 9–18 s | 2.5–7 ft | 0.5–4.5 | Offshore ≤15 kt or onshore ≤4 kt |
+| **Mid / Fun** | 205–300° | 7–20 s | 2–8 ft | -0.5–5.5 | Offshore ≤25 kt or onshore ≤5.2 kt |
 | **Don't Go / Poor** | outside Mid | | | | onshore over 5.2 kt |
 
+- **2026-12-02 (your sessions):** Good period now starts at 9 s (was 10 s). A ~9–10 s SW/W swell, glassy, 1.8–3 ft tide surfed 8/10.
 - Redondo Canyon head is just north (focusing here unverified)
 - Sandbars shift seasonally
 - Storm drains along the Esplanade

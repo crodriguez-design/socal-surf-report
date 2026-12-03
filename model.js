@@ -329,7 +329,7 @@ const SPOTS = [
     calib: 0.85, mop: "L0485", mopCalib: 0.75,   /* 2026-11-11 size check vs Surfline (size only), capped 0.7–1.25 */
     criteria: {
       dir:    { perfect: [[250,280]], good: [[225,290]], mid: [[205,300]] },
-      period: { perfect: [12,17], good: [10,18], mid: [8,20] },
+      period: { perfect: [12,17], good: [9,18], mid: [7,20] },   // 2026-12-02: good from 9 s (was 10) — a ~9–10 s swell surfed 8/10 (sessions.md)
       height: { perfect: [3,6], good: [2.5,7], mid: [2,8] },
       tide:   { perfect: [1.5,3.5], good: [0.5,4.5], mid: [-0.5,5.5], prefer: null },
       wind:   { offshore: { perfect: 10, good: 15, mid: 25 }, onshore: { good: 4, mid: 5.2 } },   // light onshore ruins it (same rule as El Porto)
