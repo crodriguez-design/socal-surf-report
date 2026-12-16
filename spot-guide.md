@@ -22,6 +22,7 @@ Faces ~220° (SSW). Offshore wind = NE/N/E. Jetty-assisted beach break: fast lef
 | **Mid / Fun** | 160–290° | 9–20 s | 2–3 or 7–8 ft | 0–5.5 ft | Onshore 4–5 kt (≤6 mph) |
 | **Don't Go / Poor** | >295° (NW blocked) or <155° | <8 s | <1.5 or >8–9 ft (closeouts) | <0 or >5.5 ft | **Onshore over 6 mph (5.2 kt)** — your call, 2026-11-11 |
 
+- **2026-12-16 (your reports):** size cut at 54th. The app had been reading about double on small days; it now scales the nearshore model ×0.6 on small days up to ×0.9 on bigger ones (was ×1.15).
 - Catalina sits ~222–256° from here *(est. from map bearings)*: short-period swell from that arc loses ~40%; long period wraps.
 - Very long-period S (17–20 s, ~3.5 ft deep water) closes out much of Newport.
 - Minus tides: sand-sucking, closey. 5 ft+ highs: fat, backwash. Rising tide generally better.

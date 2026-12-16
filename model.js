@@ -63,7 +63,11 @@ const SPOTS = [
     rainSensitive: true,
     tideStation: "9410580",   // Newport Bay Entrance, Corona del Mar
     buoy: "213", buoyName: "San Pedro South",      // CDIP station (= NDBC 46253)
-    mop: "OC450", mopCalib: 1.15,   // CDIP nearshore point off 54th; +15% for jetty focusing (2026-11-11 cam check: 4–6 ft)
+    mop: "OC450",    // CDIP nearshore point off 54th
+    // 2026-12-16: was a flat 1.15 (one cam check on 11/11). You reported sizes ~2x too high three days
+    // running, and it read high on 15 of the last 16 days, worst when small. Now scales with size:
+    // ×0.6 when the model says ≤3 ft, easing to ×0.9 at ≥5 ft.
+    mopCalib: { small: 0.6, smallFt: 3, big: 0.9, bigFt: 5 },
     notes: "Jetty-assisted beach break. Fast lefts off the north side of the groins on S swells, better rights on W swells. Minus tides go sand-sucking and closey; 5 ft+ highs get fat with backwash. Jetties hold up in light onshore better than the open beach.",
     other: ["Short-period swell from 225–255° is shadowed by Catalina", "Very long-period S (17–20 s) can close out much of Newport", "Crowded, can be aggressive", "Poor water quality after rain"],
   },
@@ -707,6 +711,15 @@ function mopFaceFt(hs10, tp, depth = 10){
   return breaker(H0, tp) * M2FT * SET_FACTOR;
 }
 
+/* spot.mopCalib: one number, or { small, smallFt, big, bigFt } to scale with size
+   (×small at or below smallFt, ×big at or above bigFt, a straight line between). */
+function calibrated(ft, c){
+  if(c == null) return ft;
+  if(typeof c === "number") return ft * c;
+  const f = Math.min(1, Math.max(0, (ft - c.smallFt)/(c.bigFt - c.smallFt)));
+  return ft * (c.small + (c.big - c.small)*f);
+}
+
 /* ============================ surf height estimate ============================
    1. Each swell train is scaled by the spot's exposure to its direction.
    2. Breaking height per train, Komar & Gaughan (1972):
@@ -747,7 +760,7 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
   // Surf height: CDIP nearshore model when available (already includes island
   // shadowing and seafloor), otherwise our own estimate from the offshore model.
   let hbFt, sizeSource;
-  if(mop){ hbFt = mopFaceFt(mop.hs, mop.tp) * (spot.mopCalib ?? 1); sizeSource = "CDIP nearshore"; }
+  if(mop){ hbFt = calibrated(mopFaceFt(mop.hs, mop.tp), spot.mopCalib); sizeSource = "CDIP nearshore"; }
   else   { hbFt = Math.sqrt(e2) * M2FT * (spot.calib ?? 1);        sizeSource = "offshore estimate"; }
   const surfLo = hbFt*0.8, surfHi = hbFt*1.1, surfMid = hbFt*0.95;
   // Period at the break: CDIP's nearshore peak period when available. 2026-11-14 (Burnout session):
