@@ -563,6 +563,34 @@ async function getJSON(url){
 
 /* ============================ data loading ============================ */
 const cache = {};
+/* =====================================================================
+   LIVE TIDE CORRECTION — NOAA's predictions are astronomy only. The real water
+   can sit well above or below them for days or weeks (2026-12: ~+1 ft along all
+   of SoCal, from a Kelvin wave). We average (gauge − prediction) over the last
+   ~day and add it to every predicted tide. Newport (9410580) and Rincon Island
+   (9411270) have no live gauge, so they borrow the nearest one.
+   ===================================================================== */
+const GAUGE = {
+  "9410580": ["9410660", "Los Angeles"],   "9410660": ["9410660", "Los Angeles"],
+  "9410840": ["9410840", "Santa Monica"],  "9411270": ["9411340", "Santa Barbara"],
+};
+const TIDE_ADJ = { hours: 25, minPts: 12, max: 2.5 };   // averaging window, fewest readings, sanity limit (ft)
+async function loadTideAdj(station){
+  const g = GAUGE[station]; if(!g) return null;
+  try {
+    const today = laNowKey().slice(0,10), back = new Date(Date.parse(today + "T12:00:00Z") - 2*864e5).toISOString().slice(0,10);
+    const base = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?datum=MLLW&station=${g[0]}&time_zone=lst_ldt&units=english&format=json&interval=h&application=surf_dashboard&begin_date=${back.replace(/-/g,"")}&end_date=${today.replace(/-/g,"")}`;
+    const [obs, pred] = await Promise.all([getJSON(base + "&product=water_level"), getJSON(base + "&product=predictions")]);
+    const P = {}; (pred.predictions || []).forEach(p => P[p.t] = +p.v);
+    const d = (obs.data || []).filter(o => o.v !== "" && Number.isFinite(+o.v) && P[o.t] != null).slice(-TIDE_ADJ.hours).map(o => +o.v - P[o.t]);
+    if(d.length < TIDE_ADJ.minPts) return null;
+    const ft = d.reduce((a,b) => a+b, 0)/d.length;
+    return Math.abs(ft) <= TIDE_ADJ.max ? { ft, gauge: g[1] } : null;
+  } catch { return null; }
+}
+/* copy of a NOAA predictions reply with the correction added (a copy: spots share cached replies) */
+const adjustTide = (r, adj) => adj && r?.predictions ? { ...r, predictions: r.predictions.map(p => ({ ...p, v: (+p.v + adj.ft).toFixed(3) })) } : r;
+
 async function loadSpot(spot){
   const marineVars = ["wave_height","wave_period",
     "swell_wave_height","swell_wave_direction","swell_wave_period",
@@ -577,7 +605,7 @@ async function loadSpot(spot){
   const hrrrURL = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=gfs_hrrr&wind_speed_unit=kn&timezone=${tz}&forecast_days=${DAYS}`;
   const today = laNowKey().slice(0,10).replace(/-/g,"");
   const tideBase = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&station=${spot.tideStation}&time_zone=lst_ldt&units=english&format=json&application=surf_dashboard&begin_date=${today}&range=${(DAYS+1)*24}`;
-  const [marine, wx, tideH, tideHL, buoy, mopE, mopG, mopNow, hrrr] = await Promise.all([
+  const [marine, wx, tideH, tideHL, buoy, mopE, mopG, mopNow, hrrr, tideAdj] = await Promise.all([
     getJSON(marineURL), getJSON(wxURL),
     getJSON(tideBase+"&interval=h").catch(e=>({error:e.message})),
     getJSON(tideBase+"&interval=hilo").catch(e=>({error:e.message})),
@@ -586,10 +614,11 @@ async function loadSpot(spot){
     loadMop(spot.mop, "forecast"),        // second opinion (GFS-driven) for forecast confidence
     loadMopNow(spot.mop),
     getJSON(hrrrURL).catch(() => null),
+    loadTideAdj(spot.tideStation),        // how far the real water is above/below the predictions
   ]);
   // Prefer the ECMWF-driven run; fall back to the default run if it's missing.
   const mop = mopE || mopG, mopAlt = mopE ? mopG : null;
-  return { marine, wx, tideH, tideHL, buoy, mop, mopAlt, mopNow, hrrr };
+  return { marine, wx, tideH: adjustTide(tideH, tideAdj), tideHL: adjustTide(tideHL, tideAdj), tideAdj, buoy, mop, mopAlt, mopNow, hrrr };
 }
 
 /* Observed buoy, from CDIP (Scripps) — the same buoys NDBC republishes, but CDIP's
@@ -939,7 +968,7 @@ function build(spot, raw){
       fconf[d] = { level, spread: Math.round((Math.exp(spread)-1)*100) };   // spread as ±%
     });
   }
-  return { rain72, corr, fconf, hours, best, dawn, sun, hilo: raw.tideHL.predictions||[], tideAll: raw.tideH.predictions||[], tideErr: raw.tideH.error, buoy: raw.buoy };
+  return { rain72, corr, fconf, hours, best, dawn, sun, hilo: raw.tideHL.predictions||[], tideAll: raw.tideH.predictions||[], tideErr: raw.tideH.error, tideAdj: raw.tideAdj, buoy: raw.buoy };
 }
 
 

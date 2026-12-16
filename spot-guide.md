@@ -7,6 +7,8 @@ Heights are **face height in feet**; tide is **feet above MLLW** (the number NOA
 
 **Rain (changed 2026-11-14, refined 2026-11-16):** rain on its own doesn't lower a rating; wind is what matters. **Rain in the last 72 h plus bad wind (onshore, cross-on or blown out) = Don't Go.** Rain with clean wind is rated on the surf, with a 💧 runoff warning. Rain is counted per day, so it ages out 72 h after it falls.
 
+**Tide (changed 2026-12-16):** the app now adds the live gap between NOAA's gauges and its predictions (about +1 ft in mid-December 2026), so the tide shown is the real water level.
+
 **Period (changed 2026-11-14):** the period factor now uses CDIP's nearshore peak period at each spot, falling back to Open-Meteo. Open-Meteo had split an 18–20 s groundswell into a 7.6 s swell that day.
 
 ---

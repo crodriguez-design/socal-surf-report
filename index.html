@@ -472,6 +472,7 @@ function render(spot, d){
       ${spot.confidence ? `<p class="why-note"><b>${CONF[spot.confidence.level].label} in this spot's research:</b> ${spot.confidence.basis}</p>` : ""}
       <p class="why-note">Size from: <b>${a.sizeSource === "CDIP nearshore" ? `CDIP nearshore model, ${cache[spot.id]?.raw?.mop?.kind === "ecmwf_fc" ? "ECMWF-driven" : "default"} run (point ${spot.mop})` : "offshore model estimate (CDIP nearshore unavailable)"}</b>${a.sizeCorr && Math.abs(a.sizeCorr-1) >= .03 ? `, adjusted <b>${a.sizeCorr > 1 ? "+" : "−"}${Math.round(Math.abs(a.sizeCorr-1)*100)}%</b> to match live buoy readings (full strength for 6 h, then half)` : a.sizeCorr ? ", in line with live buoy readings" : ""}.
         Wind: <b>${cur.wind.model === "HRRR" ? "HRRR 3 km model" : "GFS blend"}</b>.
+        Tide: <b>NOAA predictions</b>${d.tideAdj ? `, ${Math.abs(d.tideAdj.ft) < .05 ? "in line with" : `adjusted <b>${d.tideAdj.ft > 0 ? "+" : "−"}${Math.abs(d.tideAdj.ft).toFixed(1)} ft</b> to match`} the live ${d.tideAdj.gauge} gauge` : " (no live gauge reading, so not adjusted)"}.
         ${d.fconf?.[cur.k.slice(0,10)] ? `Today's forecast confidence: <b>${{ high: "solid", medium: "fair", low: "shaky" }[d.fconf[cur.k.slice(0,10)].level]}</b> (the two nearshore forecasts differ by about ±${d.fconf[cur.k.slice(0,10)].spread}%).` : ""}
         Score = 70% worst factor + 30% weighted average. A size-only rating would say
         <b>${tierOf(a.swellOnly).name}</b> (${a.swellOnly.toFixed(1)}).</p>
@@ -559,7 +560,7 @@ function render(spot, d){
     ${scrubber(spot, d)}
     <div class="grid2">
       <section class="card"><div class="h">Wind vs. beach</div>${windCompass(spot, cur.wind, a)}</section>
-      <section class="card"><div class="h">Tide · NOAA ${spot.tideStation}</div>${d.tideErr ? `<div class="err small">Tide data unavailable: ${d.tideErr}</div>` : tideChart(spot, d)}</section>
+      <section class="card"><div class="h">Tide · NOAA ${spot.tideStation}${d.tideAdj && Math.abs(d.tideAdj.ft) >= .05 ? ` · ${d.tideAdj.ft > 0 ? "+" : "−"}${Math.abs(d.tideAdj.ft).toFixed(1)} ft live` : ""}</div>${d.tideErr ? `<div class="err small">Tide data unavailable: ${d.tideErr}</div>` : tideChart(spot, d)}</section>
     </div>
     ${hourly}
     <div class="grid2">${swell}${buoy}</div>
