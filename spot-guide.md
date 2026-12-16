@@ -9,6 +9,8 @@ Heights are **face height in feet**; tide is **feet above MLLW** (the number NOA
 
 **Tide (changed 2026-12-16):** the app now adds the live gap between NOAA's gauges and its predictions (about +1 ft in mid-December 2026), so the tide shown is the real water level.
 
+**Smooth cutoffs (2026-12-16):** the ranges below are no longer cliffs. Scores fade across each edge (half-way at the edge itself), over about ±1 s of period, ±0.5 ft of size or tide, ±5° of direction and ±1–2 kt of wind. Still hard stops: onshore over 6 mph at the spots with that rule, and rain plus bad wind.
+
 **Period (changed 2026-11-14):** the period factor now uses CDIP's nearshore peak period at each spot, falling back to Open-Meteo. Open-Meteo had split an 18–20 s groundswell into a 7.6 s swell that day.
 
 ---

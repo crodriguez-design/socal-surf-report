@@ -487,7 +487,7 @@ const DAYS = 3;
    ---------------------------------------------------------------------
    Each factor is placed in a tier using the spot's researched criteria:
      3 Perfect · 2 Good · 1 Mid / Fun · 0 Don't Go
-   Tiers become points (PTS). The overall score is mostly the WORST
+   Tiers become points (PTS), fading smoothly across each cutoff (SOFT). The overall score is mostly the WORST
    factor (one bad factor ruins a session), plus a weighted average of
    all of them:
        score = 0.7 × min(points) + 0.3 × weighted mean(points)
@@ -503,6 +503,25 @@ const TIERS = [                                     // overall score → label
   { min: 7, name: "Good",      cls: "t2" },
   { min: 9, name: "Perfect",   cls: "t3" },
 ];
+/* SMOOTH CUTOFFS (2026-12-16). A factor used to drop a whole tier the moment it crossed the edge
+   of a range (Burnout went 6.0 → 8.1 when the period slipped from 18.1 to 17.9 s). Points now
+   fade across each edge: half-way exactly AT the edge, full change by SOFT either side of it.
+   Not softened, on purpose: your onshore-over-6-mph rule (HARD_ONSHORE) and rain + bad wind. */
+const SOFT = { dir: 5, period: 1, height: 0.5, tide: 0.5, offshore: 2, onshore: 1, crossDeg: 10 };
+const HARD_ONSHORE = 5.2;                           // kt (6 mph); spots whose onshore limit is this get a hard stop
+const clamp01 = x => Math.min(1, Math.max(0, x));
+/* How far inside any of the ranges: 0 = clearly out, 0.5 = on the edge, 1 = clearly in. */
+const inside = (v, ranges, w) => Math.max(0, ...(ranges || []).map(([lo, hi]) => {
+  const s = Math.min(w, (hi - lo)/2) || 1e-6;
+  return clamp01(0.5 + Math.min(v - lo, hi - v)/(2*s));
+}));
+const softPts = (v, c, w) => {
+  const arr = r => !r?.length ? [] : Array.isArray(r[0]) ? r : [r];
+  return PTS[0] + [c.mid, c.good, c.perfect].reduce((s, r, i) => s + (PTS[i+1] - PTS[i])*inside(v, arr(r), w), 0);
+};
+/* "Less is better" version for wind speed: limits = [perfect, good, mid] upper limits in kt. */
+const softMax = (v, limits, w) => limits.reduce((s, lim, i) => s - (PTS[3-i] - PTS[2-i])*clamp01(0.5 + (v - lim)/(2*w)), PTS[3]);
+const levelOf = pts => pts >= 8.75 ? 3 : pts >= 6.25 ? 2 : pts >= 3.25 ? 1 : 0;   // nearest tier
 const tierOf = score => [...TIERS].reverse().find(t => score >= t.min);
 const LEVEL  = TIERS;                               // factor level i → same names/colors
 
@@ -803,46 +822,53 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
   const combo = !!(second && second.hb >= 0.4*top.hb && angDiff(top.D, second.D) >= 30);
 
   const F = [];   // factors: { key, name, value, level, need, note }
-  const add = (key, name, value, level, need, note) => F.push({ key, name, value, level, need, note });
+  const add = (key, name, value, level, need, note, pts = PTS[level]) => F.push({ key, name, value, level, need, note, pts });
 
   // ---- 1. Swell direction (dominant train; combos can earn Perfect) ----
   {
-    const c = C.dir; let lv = 0, note = "";
+    const c = C.dir; let lv = 0, note = "", p = PTS[0];
     if(top){
+      p = softPts(top.D, c, SOFT.dir);
       lv = inAny(top.D, c.perfect) ? 3 : inAny(top.D, c.good) ? 2 : inAny(top.D, c.mid) ? 1 : 0;
       if(c.combo && combo){
         const w1 = c.combo.findIndex(r => inR(top.D, r)), w2 = c.combo.findIndex(r => inR(second.D, r));
-        if(w1 >= 0 && w2 >= 0 && w1 !== w2){ lv = 3; note = "combo swell"; }
+        if(w1 >= 0 && w2 >= 0 && w1 !== w2){ lv = 3; p = PTS[3]; note = "combo swell"; }
       }
     }
     const need = lv === 3 ? "" : lv === 2 ? `Perfect: ${rangesTxt(c.perfect,"°")}${c.combo ? ` or a ${rangesTxt([c.combo[0]],"°")} + ${rangesTxt([c.combo[1]],"°")} combo` : ""}`
                : lv === 1 ? `Good: ${rangesTxt(c.good,"°")}` : `Mid: ${rangesTxt(c.mid,"°")}`;
-    add("dir", "Swell dir", top ? `${compass(top.D)} ${Math.round(top.D)}°${combo ? ` + ${compass(second.D)}` : ""}` : "–", lv, need, note);
+    add("dir", "Swell dir", top ? `${compass(top.D)} ${Math.round(top.D)}°${combo ? ` + ${compass(second.D)}` : ""}` : "–", lv, need, note, p);
   }
   // ---- 2. Period (energy-weighted, at the break) ----
   {
     const c = C.period; let lv = inR(domT,c.perfect)?3 : inR(domT,c.good)?2 : inR(domT,c.mid)?1 : 0, note = "";
+    let p = softPts(domT, c, SOFT.period);
     if(cleanRatio < 0.5 && lv > 1){ lv = 1; note = "mostly local wind waves"; }
+    if(p > PTS[1]) p = PTS[1] + (p - PTS[1])*clamp01((cleanRatio - 0.4)/0.2);      // fades in from 60% to 40% groundswell
     const need = lv === 3 ? "" : `${LEVEL[lv+1].name}: ${rangesTxt([[c.perfect,c.good,c.mid][3-(lv+1)]]," s")}`;
-    add("period", "Period", `${domT.toFixed(0)} s`, lv, need, note);
+    add("period", "Period", `${domT.toFixed(0)} s`, lv, need, note, p);
   }
   // ---- 3. Size (estimated face height) ----
   {
     const c = C.height; let lv = inR(surfMid,c.perfect)?3 : inR(surfMid,c.good)?2 : inR(surfMid,c.mid)?1 : 0, note = "";
+    let p = softPts(surfMid, c, SOFT.height);
     if(surfMid > c.mid[1]) note = "too big / closing out";
     else if(surfMid < c.mid[0]) note = "too small";
     if(spot.comboNeeded && !combo && surfMid > 6 && lv > 1){ lv = 1; note = "single-direction swell walls up"; }
+    if(spot.comboNeeded && !combo && p > PTS[1]) p -= (p - PTS[1])*clamp01(0.5 + (surfMid - 6)/(2*SOFT.height));
     const need = lv === 3 ? "" : `${LEVEL[lv+1].name}: ${rangesTxt([[c.perfect,c.good,c.mid][3-(lv+1)]]," ft")}`;
-    add("height", "Size", `${fmtRange(surfLo, surfHi)} ${hU()}`, lv, need, note);
+    add("height", "Size", `${fmtRange(surfLo, surfHi)} ${hU()}`, lv, need, note, p);
   }
   // ---- 4. Tide (ft MLLW + preferred direction) ----
   if(tide != null){
     const c = C.tide; let lv = inR(tide,c.perfect)?3 : inR(tide,c.good)?2 : inR(tide,c.mid)?1 : 0, note = "";
     const wrongWay = (c.prefer === "rising" && trend === "↓") || (c.prefer === "falling" && trend === "↑");
+    let p = softPts(tide, c, SOFT.tide);
+    if(wrongWay) p = Math.min(p, PTS[2]);
     if(lv === 3 && wrongWay){ lv = 2; note = `prefers ${c.prefer}`; }
     if(lv < 3) note = note || (tide > c.perfect[1] ? "too high" : "too low");
     const need = lv === 3 ? "" : lv === 2 ? `Perfect: ${rangesTxt([c.perfect]," ft")}${c.prefer ? `, ${c.prefer}` : ""}` : `${LEVEL[lv+1].name}: ${rangesTxt([[c.perfect,c.good,c.mid][3-(lv+1)]]," ft")}`;
-    add("tide", "Tide", `${tide.toFixed(1)} ft ${trend}`, lv, need, note);
+    add("tide", "Tide", `${tide.toFixed(1)} ft ${trend}`, lv, need, note, p);
   }
   // ---- 5. Wind relative to the beach ----
   let windCls = "w-cross", windTag = "–";
@@ -852,16 +878,18 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
     const offside = rel <= 80;                                // offshore or cross-offshore
     windTag = k < 4 ? "Glassy" : rel <= 45 ? "Offshore" : rel <= 80 ? "Cross-off" : rel <= 110 ? "Cross-shore" : rel <= 135 ? "Cross-on" : "Onshore";
     windCls = k < 4 || offside ? "w-off" : rel <= 110 ? "w-cross" : "w-on";
-    let lv, need;
-    if(k < 4){ lv = 3; need = ""; }
-    else if(offside){
-      lv = k <= c.offshore.perfect ? 3 : k <= c.offshore.good ? 2 : k <= c.offshore.mid ? 1 : 0;
-      need = lv === 3 ? "" : `${LEVEL[lv+1].name}: offshore ≤${[c.offshore.perfect,c.offshore.good,c.offshore.mid][3-(lv+1)]} kt`;
-    } else {
-      lv = k <= c.onshore.good ? 2 : k <= c.onshore.mid ? 1 : 0;
-      need = lv === 2 ? "Perfect: offshore or glassy (<4 kt)" : `${LEVEL[lv+1].name}: onshore ≤${lv === 1 ? c.onshore.good : c.onshore.mid} kt`;
-    }
-    add("wind", "Wind", `${fmtW(k)} ${wU()} ${compass(wind.dir)}`, lv, need, windTag.toLowerCase());
+    // Points for this speed if it were offshore, and if it were onshore …
+    const off = softMax(k, [c.offshore.perfect, c.offshore.good, c.offshore.mid], SOFT.offshore);
+    const hard = c.onshore.mid <= HARD_ONSHORE;     // your rule: over 6 mph onshore = Don't Go, 4 kt and up = Mid at most
+    const on = !hard ? softMax(k, [4, c.onshore.good, c.onshore.mid], SOFT.onshore)
+             : k > c.onshore.mid ? PTS[0] : PTS[3] - (PTS[3] - PTS[1])*clamp01(k - (c.onshore.good - 1));
+    // … blended as the wind swings through cross-shore (70°–90° off straight offshore).
+    const x = clamp01((rel - (80 - SOFT.crossDeg))/(2*SOFT.crossDeg));
+    const p = Math.max(off, on)*(1 - x) + on*x, lv = levelOf(p);
+    const need = lv === 3 ? "" : x < 0.5 ? `Perfect: offshore ≤${c.offshore.perfect} kt`
+               : lv === 2 ? "Perfect: offshore or glassy" : `Good: offshore, or onshore under ${c.onshore.good} kt`;
+    add("wind", "Wind", `${fmtW(k)} ${wU()} ${compass(wind.dir)}`, lv, need,
+      k < 4 && lv < 3 ? `light ${rel <= 110 ? "cross-shore" : "onshore"}` : windTag.toLowerCase(), p);
   }
   // ---- Water quality: a WARNING only, not part of the score. 2026-11-14: 0.27" of rain forced
   // Burnout to Don't Go on a session you rated 7/10. Runoff is a health risk, not a surf-quality one,
@@ -876,16 +904,16 @@ function analyseHour(spot, m, i, wind, tide, trend, rain72, mop){
   }
 
   // ---- combine ----
-  const pts = F.map(f => PTS[f.level]);
+  const pts = F.map(f => f.pts);
   const minP = Math.min(...pts);
   const wSum = F.reduce((s,f)=>s+WEIGHTS[f.key],0);
-  const mean = F.reduce((s,f)=>s+WEIGHTS[f.key]*PTS[f.level],0) / wSum;
+  const mean = F.reduce((s,f)=>s+WEIGHTS[f.key]*f.pts,0) / wSum;
   const score = MIN_SHARE*minP + (1-MIN_SHARE)*mean;
-  const minLv = Math.min(...F.map(f=>f.level));
-  const limiters = F.filter(f => f.level === minLv && minLv < 3).sort((a,b)=>WEIGHTS[b.key]-WEIGHTS[a.key]);
+  // what's holding it back: the factors within half a point of the worst one
+  const limiters = F.filter(f => f.level < 3 && f.pts <= minP + 0.5).sort((a,b) => a.pts - b.pts || WEIGHTS[b.key]-WEIGHTS[a.key]);
   // what a swell-size-only rating would say (size + period, nothing else)
   const fz = k => F.find(f=>f.key===k);
-  const swellOnly = (PTS[fz("height").level] + PTS[fz("period").level]) / 2;
+  const swellOnly = (fz("height").pts + fz("period").pts) / 2;
 
   const sections = (spot.sections||[]).map(sec => ({
     name: sec.name,
