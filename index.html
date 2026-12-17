@@ -959,7 +959,7 @@ function parseLog(text, today){
   }
   // ---- size: "3-5 ft" or "waist to chest high", but not "4 ft tide" ----
   const B = "(?:ankle|knee|thigh|waist|belly|chest|shoulder|head)";
-  const sizeRe = new RegExp(`\\b\\d{1,2}(?:\\.\\d)?(?:\\s*(?:-|to)\\s*\\d{1,2}(?:\\.\\d)?)?\\s*-?\\s*(?:ft\\b|foot\\b|feet\\b|footers?\\b|')\\+?|\\b(?:${B}(?:\\s*(?:-|to|/)\\s*|\\s+))?(?:${B}[- ]?high\\b\\+?|(?:double |triple )?overhead\\b)`, "g");
+  const sizeRe = new RegExp(`\\b\\d{1,2}(?:\\.\\d)?(?:\\s*(?:-|to)\\s*\\d{1,2}(?:\\.\\d)?)?\\s*-?\\s*(?:ft\\b|foot\\b|feet\\b|footers?\\b|')\\+?|\\b${B}\\s*(?:-|to|/)\\s*${B}\\b(?![- ]?high)|\\b(?:${B}(?:\\s*(?:-|to|/)\\s*|\\s+))?(?:${B}[- ]?high\\b\\+?|(?:double |triple )?overhead\\b)`, "g");
   for(const m of t.matchAll(sizeRe)){
     if(/^\s*(?:of )?(?:\w+ )?tide/.test(t.slice(m.index + m[0].length)) || /tide[^.,;]{0,14}$/.test(t.slice(0, m.index))) continue;
     out.size = m[0].trim(); break;
@@ -1050,11 +1050,29 @@ function showLogView(view){
 function renderLogList(){
   const log = getLog().slice().reverse(), unsent = log.filter(e => !e.sent).length;
   $("#lgList").innerHTML = log.length ? `
-    <div class="lg-actions"><button class="btn primary" data-act="copyNew" ${unsent ? "" : "disabled"}>Copy ${unsent} new for Claude</button>
+    <div class="lg-actions"><button class="btn primary" data-act="mailNew" ${unsent ? "" : "disabled"}>✉ Email ${unsent || ""} to me</button></div>
+    <div class="lg-actions"><button class="btn" data-act="copyNew" ${unsent ? "" : "disabled"}>Copy</button>
       ${navigator.share ? `<button class="btn" data-act="shareNew" ${unsent ? "" : "disabled"}>Share…</button>` : ""}</div>
+    <p class="lg-meta">Email sends it to your own inbox with “Surf log” in the subject; then tell Claude “check my email”.
+      ${store.get(MAIL_KEY, "") ? `Sending to ${store.get(MAIL_KEY, "").replace(/</g,"&lt;")} · <button class="link" data-act="mailSet">change</button>` : ""}</p>
     ${log.map(e => `<div class="lg-item ${e.sent ? "sent" : ""}"><pre>${logText(e).replace(/</g,"&lt;")}</pre>
       <div class="lg-meta">${e.sent ? "✓ copied" : "not sent yet"} · <button class="link" data-act="del" data-id="${e.id}">delete</button></div></div>`).join("")}`
     : `<p class="muted small">No sessions logged yet. After your next surf, tap “＋ Log surf”.</p>`;
+}
+/* "Email to me": opens your mail app addressed to you, subject "Surf log …", so Claude can find it
+   in your Gmail. Your address is asked once and kept on this phone only (never in the site's code). */
+const MAIL_KEY = "surf.mail";
+function askMail(){
+  const v = (prompt("Your email address (saved on this phone only):", store.get(MAIL_KEY, "")) || "").trim();
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){ store.set(MAIL_KEY, v); return v; }
+  if(v) toast("That doesn't look like an email address");
+  return "";
+}
+function mailText(text, n){
+  const to = store.get(MAIL_KEY, "") || askMail(); if(!to) return false;
+  const subject = `Surf log — ${n > 1 ? `${n} sessions` : text.split("\n")[0].replace(/^Surf log — /, "")}`;
+  location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+  return true;
 }
 async function sendText(text, share){
   if(share && navigator.share){ try { await navigator.share({ text }); return true; } catch { return false; } }
@@ -1092,8 +1110,13 @@ function initLog(){
     const b = ev.target.closest("[data-act]"); if(!b) return;
     const log = getLog();
     if(b.dataset.act === "del"){ if(confirm("Delete this session from your phone?")){ setLog(log.filter(e => e.id !== +b.dataset.id)); renderLogList(); } return; }
+    if(b.dataset.act === "mailSet"){ askMail(); renderLogList(); return; }
     const unsent = log.filter(e => !e.sent);
     const text = unsent.map(logText).join("\n\n");
+    if(b.dataset.act === "mailNew"){
+      if(mailText(text, unsent.length)){ setLog(log.map(e => ({ ...e, sent: true }))); renderLogList(); toast("Opening your mail app — tap Send"); }
+      return;
+    }
     if(await sendText(text, b.dataset.act === "shareNew")){
       setLog(log.map(e => ({ ...e, sent: true }))); renderLogList();
       toast(b.dataset.act === "shareNew" ? "Shared" : "Copied — paste it into Claude");
