@@ -550,7 +550,7 @@ function render(spot, d){
     ${scrubber(spot, d)}
     <div class="grid2">
       <section class="card"><div class="h">Wind vs. beach</div>${windCompass(spot, cur.wind, a)}</section>
-      <section class="card"><div class="h">Tide · NOAA ${spot.tideStation}${d.tideAdj && Math.abs(d.tideAdj.ft) >= .05 ? ` · ${d.tideAdj.ft > 0 ? "+" : "−"}${Math.abs(d.tideAdj.ft).toFixed(1)} ft live` : ""}</div>${d.tideErr ? `<div class="err small">Tide data unavailable: ${d.tideErr}</div>` : tideChart(spot, d)}</section>
+      <section class="card"><div class="h">Tide · NOAA ${spot.tideStation}${d.tideAdj && Math.abs(d.tideAdj.ft) >= .05 ? ` · ${d.tideAdj.ft > 0 ? "+" : "−"}${Math.abs(d.tideAdj.ft).toFixed(1)} ft live` : ""}</div>${d.tideErr ? `<div class="err small">Tide didn't load from NOAA, so <b>the ratings here leave tide out</b>. Tap ↻ to try again.</div>` : tideChart(spot, d)}</section>
     </div>
     ${hourly}
     <div class="grid2">${swell}${buoy}</div>
@@ -853,7 +853,7 @@ async function showOverview(force){
   drawOverview();
   await Promise.all(regionSpots().map(async s => {
     const e = cache[s.id];
-    if(!force && e && !e.offline && Date.now() - e.at < 20*60e3) return;
+    if(!force && e && !e.offline && Date.now() - e.at < keepMs(e)) return;
     try { cache[s.id] = { at: Date.now(), raw: await loadSpot(s) }; saveForecast(s.id, cache[s.id]); }
     catch { if(!cache[s.id]?.raw){ const saved = savedForecast(s.id); if(saved) cache[s.id] = saved; } else cache[s.id].offline = true; }
     drawOverview();
@@ -1228,6 +1228,8 @@ function prefetch(){
 }
 /* ---------- offline: keep the last good forecast for each spot on the phone ---------- */
 const savedKey = id => `surf.data.${id}`;
+/* how long a loaded forecast is reused: 20 min, or 1 min if the tide is missing from it */
+const keepMs = e => e.raw?.tideH?.error ? 60e3 : 20*60e3;
 function saveForecast(id, entry){ try { localStorage.setItem(savedKey(id), JSON.stringify(entry)); } catch {} }
 function savedForecast(id){
   try {
@@ -1241,7 +1243,7 @@ const agoText = ms => { const m = Math.round(ms/60000); return m < 60 ? `${m} mi
 async function show(force){
   if(force) _shared.clear();
   const spot = SPOTS.find(s=>s.id===prefs.spot) || SPOTS[0];
-  if(force || !cache[spot.id] || cache[spot.id].offline || Date.now() - cache[spot.id].at > 20*60e3){
+  if(force || !cache[spot.id] || cache[spot.id].offline || Date.now() - cache[spot.id].at > keepMs(cache[spot.id])){
     // keep the current view while refreshing the SAME spot; otherwise show the loading shimmer
     if(!cache[spot.id] || $("#app").dataset.spot !== spot.id) $("#app").innerHTML = `<div class="skeleton"></div>`;
     try {

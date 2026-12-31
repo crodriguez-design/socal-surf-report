@@ -50,6 +50,7 @@ for (const spot of M.SPOTS) {
       if (again) { raw.mopAlt = raw.mop; raw.mop = again; }
     }
     if (spot.mop && raw.mop?.kind !== "ecmwf_fc") { skipped.push(spot.short || spot.name); console.log(`${spot.name}: skipped (main wave data missing)`); continue; }
+    if (raw.tideH.error) { skipped.push(spot.short || spot.name); console.log(`${spot.name}: skipped (tide missing: ${raw.tideH.error})`); continue; }
     d = M.build(spot, raw);
   }
   catch (e) { skipped.push(spot.short || spot.name); console.log(`${spot.name}: couldn't load (${e.message})`); continue; }

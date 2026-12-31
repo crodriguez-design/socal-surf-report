@@ -71,7 +71,7 @@ export function render({ fresh, down, skipped = [], owner, asOf, appURL }) {
   if (fresh.length) out.push("", "### 🌊 Looking good", "", "| Spot | When | Rating | Size | Held back by |", "|---|---|---|---|---|",
     ...[...fresh].sort(byTime).map(x => `| ${link(x)} | ${shortDay(x.day)} ${hr(x.h1)}–${hr(x.h2)} | **${x.tier} ${x.score.toFixed(1)}**${x.again ? " (back on)" : ""} | ${x.size} ft | ${x.held} |`),
     "", "#### Details", "", ...[...fresh].sort(byTime).map(x => `**${one(x)}**\n${x.detail}\n`));
-  if (skipped.length) out.push("", `Not checked this time (main wave data was missing): ${skipped.join(", ")}.`);
+  if (skipped.length) out.push("", `Not checked this time (wave or tide data was missing): ${skipped.join(", ")}.`);
   out.push("", ...down.map(x => `<sub>down-key: ${x.key}</sub>`), ...fresh.map(x => `<sub>alert-key: ${x.key} · hours ${x.h1}-${x.h2}</sub>`),
     "<sub>Automatic, from the surf-alerts workflow.</sub>");
   return { title: parts.join(" | ").slice(0, 240), body: out.join("\n") };

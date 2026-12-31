@@ -593,19 +593,55 @@ const GAUGE = {
   "9410580": ["9410660", "Los Angeles"],   "9410660": ["9410660", "Los Angeles"],
   "9410840": ["9410840", "Santa Monica"],  "9411270": ["9411340", "Santa Barbara"],
 };
+/* NOAA tide requests now and then fail or answer "200 OK" with an error inside. 2026-12-30: one such
+   blip left the app with no tide (and ratings that ignored it) for up to 20 minutes. So: time limit,
+   one retry, and the predictions for the next TIDE_DAYS days are kept on the phone as a backup. */
+const TIDE_DAYS = 14;
+const tideJSON = url => shared(url, async () => {
+  for(let n = 0; ; n++){
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if(!r.ok) throw new Error(`${r.status} from NOAA`);
+      const j = await r.json();
+      if(!j.predictions?.length && !j.data?.length) throw new Error(j.error?.message || "empty reply from NOAA");
+      return j;
+    } catch(e){ if(n >= 1) throw e; await new Promise(ok => setTimeout(ok, 1200)); }
+  }
+});
+async function loadTide(station, interval){
+  const today = laNowKey().slice(0,10), key = `surf.tide.${station}.${interval}`;
+  const end = new Date(Date.parse(today + "T12:00:00Z") + (DAYS+1)*864e5).toISOString().slice(0,10);
+  const cut = all => all.filter(p => p.t.slice(0,10) >= today && p.t.slice(0,10) < end);   // only the days the app shows
+  try {
+    const r = await tideJSON(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&station=${station}&time_zone=lst_ldt&units=english&format=json&application=surf_dashboard&begin_date=${today.replace(/-/g,"")}&range=${TIDE_DAYS*24}&interval=${interval}`);
+    store.set(key, JSON.stringify(r.predictions));
+    return { predictions: cut(r.predictions) };
+  } catch(e){
+    try {
+      const saved = cut(JSON.parse(store.get(key, "[]")));
+      if(saved.length && saved.at(-1).t.slice(0,10) > today) return { predictions: saved, saved: true };
+    } catch {}
+    return { error: e.message };
+  }
+}
 const TIDE_ADJ = { hours: 25, minPts: 12, max: 2.5 };   // averaging window, fewest readings, sanity limit (ft)
 async function loadTideAdj(station){
   const g = GAUGE[station]; if(!g) return null;
+  const key = `surf.tideadj.${station}`;
   try {
     const today = laNowKey().slice(0,10), back = new Date(Date.parse(today + "T12:00:00Z") - 2*864e5).toISOString().slice(0,10);
     const base = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?datum=MLLW&station=${g[0]}&time_zone=lst_ldt&units=english&format=json&interval=h&application=surf_dashboard&begin_date=${back.replace(/-/g,"")}&end_date=${today.replace(/-/g,"")}`;
-    const [obs, pred] = await Promise.all([getJSON(base + "&product=water_level"), getJSON(base + "&product=predictions")]);
+    const [obs, pred] = await Promise.all([tideJSON(base + "&product=water_level"), tideJSON(base + "&product=predictions")]);
     const P = {}; (pred.predictions || []).forEach(p => P[p.t] = +p.v);
     const d = (obs.data || []).filter(o => o.v !== "" && Number.isFinite(+o.v) && P[o.t] != null).slice(-TIDE_ADJ.hours).map(o => +o.v - P[o.t]);
     if(d.length < TIDE_ADJ.minPts) return null;
     const ft = d.reduce((a,b) => a+b, 0)/d.length;
-    return Math.abs(ft) <= TIDE_ADJ.max ? { ft, gauge: g[1] } : null;
-  } catch { return null; }
+    if(Math.abs(ft) > TIDE_ADJ.max) return null;
+    store.set(key, JSON.stringify({ ft, gauge: g[1], at: Date.now() }));
+    return { ft, gauge: g[1] };
+  } catch {      // gauge didn't answer: the last correction is still good for a day
+    try { const s = JSON.parse(store.get(key, "null")); return s && Date.now() - s.at < 864e5 ? { ft: s.ft, gauge: s.gauge } : null; } catch { return null; }
+  }
 }
 /* copy of a NOAA predictions reply with the correction added (a copy: spots share cached replies) */
 const adjustTide = (r, adj) => adj && r?.predictions ? { ...r, predictions: r.predictions.map(p => ({ ...p, v: (+p.v + adj.ft).toFixed(3) })) } : r;
@@ -622,12 +658,10 @@ async function loadSpot(spot){
   // HRRR: NOAA's 3 km model — much better at morning offshores and the afternoon
   // sea breeze. Covers ~48 h; the wind above fills in after that.
   const hrrrURL = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&models=gfs_hrrr&wind_speed_unit=kn&timezone=${tz}&forecast_days=${DAYS}`;
-  const today = laNowKey().slice(0,10).replace(/-/g,"");
-  const tideBase = `https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&station=${spot.tideStation}&time_zone=lst_ldt&units=english&format=json&application=surf_dashboard&begin_date=${today}&range=${(DAYS+1)*24}`;
   const [marine, wx, tideH, tideHL, buoy, mopE, mopG, mopNow, hrrr, tideAdj] = await Promise.all([
     getJSON(marineURL), getJSON(wxURL),
-    getJSON(tideBase+"&interval=h").catch(e=>({error:e.message})),
-    getJSON(tideBase+"&interval=hilo").catch(e=>({error:e.message})),
+    loadTide(spot.tideStation, "h"),
+    loadTide(spot.tideStation, "hilo"),
     shared("buoy:" + spot.buoy, () => loadBuoy(spot.buoy, spot.buoyName)),
     loadMop(spot.mop, "ecmwf_fc"),        // main size forecast (ECMWF-driven)
     loadMop(spot.mop, "forecast"),        // second opinion (GFS-driven) for forecast confidence
